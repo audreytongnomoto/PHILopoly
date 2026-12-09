@@ -37,4 +37,4 @@ Everything is in a single HTML file with no build step and no dependencies apart
 
 ## Credits
 
-Created by Arielle Willis and Audrey Tong-Nomoto for PHIL 1800.
+Created by Audrey Tong-Nomoto, Arielle Willis, Riya Korde, and Nathan Wang for PHIL 1800.
