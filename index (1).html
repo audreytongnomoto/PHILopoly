@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHILopoly: The Philosophy of Science Board Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1C1C1C;--paper:#FBF8F1;--cream:#F4F1EA;--muted:#5b5b5b;--line:#1C1C1C;--accent:#D9579B}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--cream);color:var(--ink)}
+h1,h2,h3,.disp{font-family:'Space Grotesk',sans-serif}
+button{font:inherit;font-weight:600;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){background:#f0ece3}
+button.primary{background:var(--ink);color:#fff}
+button.primary:hover:not(:disabled){background:#333}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select{font:inherit;padding:6px 8px;border:1.5px solid #999;border-radius:6px;background:#fff}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-bottom:2px solid var(--ink);background:var(--paper);flex-wrap:wrap}
+header.top .logo{font-family:'Space Grotesk';font-weight:700;font-size:26px;background:#F2C94C;border:2.5px solid var(--ink);padding:2px 12px}
+nav.tabs{display:flex;gap:8px}
+nav.tabs button.on{background:var(--ink);color:#fff}
+main{padding:20px;max-width:1500px;margin:0 auto}
+.hidden{display:none!important}
+.panel{background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:16px}
+/* setup */
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.prow{display:grid;grid-template-columns:1.2fr 1.4fr .9fr;gap:8px;align-items:center;margin:6px 0}
+.opt{display:flex;align-items:center;gap:8px;margin:8px 0}
+.small{font-size:13px;color:var(--muted)}
+/* game layout */
+.game{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.boardwrap{flex:0 0 auto}
+.board{--s:min(86vh,62vw,880px);width:var(--s);height:var(--s);display:grid;grid-template-columns:13.5% repeat(9,minmax(0,1fr)) 13.5%;grid-template-rows:13.5% repeat(9,minmax(0,1fr)) 13.5%;background:var(--ink);gap:1px;border:2px solid var(--ink)}
+.sp{background:var(--paper);position:relative;display:flex;overflow:hidden;cursor:pointer;min-width:0;min-height:0}
+.sp .bar{flex-shrink:0}
+.sp .in{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:2px;min-width:0}
+.sp .nm{font-family:'Space Grotesk';font-weight:700;font-size:calc(var(--s)*.0125);line-height:1.1}
+.sp .au{font-size:calc(var(--s)*.0105);color:#555;line-height:1.1}
+.sp .pr{font-size:calc(var(--s)*.011);font-weight:600}
+.sp.b{flex-direction:column}.sp.t{flex-direction:column-reverse}.sp.l{flex-direction:row-reverse}.sp.r{flex-direction:row}
+.sp.b .bar,.sp.t .bar{height:16%;width:100%}.sp.l .bar,.sp.r .bar{width:16%;height:100%}
+.sp.corner .in{justify-content:center;gap:4px}.sp.corner .nm{font-size:calc(var(--s)*.016)}
+.sp .own{position:absolute;inset:0;pointer-events:none;border:3px solid transparent}
+.sp.shelved .in{opacity:.35}
+.sp .ev{position:absolute;display:flex;gap:2px;pointer-events:none}
+.sp.b .ev{top:2%;left:50%;transform:translateX(-50%)}.sp.t .ev{bottom:2%;left:50%;transform:translateX(-50%)}
+.sp.l .ev{right:2%;top:50%;transform:translateY(-50%);flex-direction:column}.sp.r .ev{left:2%;top:50%;transform:translateY(-50%);flex-direction:column}
+.cube{width:calc(var(--s)*.011);height:calc(var(--s)*.011);background:#2E9E5B;border:1px solid #000}
+.cons{width:calc(var(--s)*.02);height:calc(var(--s)*.013);background:#E5484D;border:1px solid #000}
+.tokens{position:absolute;bottom:3px;right:3px;display:flex;flex-wrap:wrap;gap:2px;justify-content:flex-end;max-width:90%;pointer-events:none}
+.tok{width:calc(var(--s)*.026);height:calc(var(--s)*.026);border-radius:50%;border:2px solid #000;color:#fff;font-weight:700;font-size:calc(var(--s)*.012);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.center{grid-row:2/span 9;grid-column:2/span 9;background:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;text-align:center}
+.center .title{font-family:'Space Grotesk';font-weight:700;font-size:calc(var(--s)*.06);background:var(--accent);color:#fff;padding:2px 22px;transform:rotate(-8deg);border:3px solid var(--ink)}
+.dice{display:flex;gap:10px}
+.die{width:calc(var(--s)*.07);height:calc(var(--s)*.07);background:#fff;border:2.5px solid #000;border-radius:10px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:6px}
+.pip{width:70%;height:70%;border-radius:50%;background:#000;place-self:center}
+.stats{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:14px}
+.stats b{font-family:'Space Grotesk'}
+.cardshow{max-width:70%;border:2px solid var(--ink);border-radius:10px;background:#fff;padding:10px 14px;font-size:14px;min-height:20px}
+.cardshow .lab{font-family:'Space Grotesk';font-weight:700;font-size:11px;letter-spacing:2px;color:#fff;padding:2px 8px;border-radius:4px;display:inline-block;margin-bottom:4px}
+.side{flex:1 1 360px;display:flex;flex-direction:column;gap:12px;min-width:320px}
+.turnbox h2{margin:0 0 4px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pl{border:2px solid var(--ink);border-radius:10px;padding:8px 10px;background:#fff;margin:6px 0}
+.pl.cur{box-shadow:0 0 0 3px #F2C94C}
+.pl.out{opacity:.45}
+.pl .hd{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.pl .nm{font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{font-size:11px;padding:2px 6px;border-radius:4px;border:1px solid #000;cursor:pointer;background:#fff}
+.chip.sh{opacity:.45;text-decoration:line-through}
+.log{height:240px;overflow:auto;font-size:13px;line-height:1.45;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:8px 10px}
+.log div{padding:2px 0;border-bottom:1px solid #eee}
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{background:var(--paper);border:2.5px solid var(--ink);border-radius:14px;padding:18px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.modal h3{margin:0 0 8px}
+.deed{width:250px;border:2px solid var(--ink);border-radius:10px;background:#fff;overflow:hidden;margin:6px auto}
+.deed .hd{padding:10px;text-align:center}
+.deed .hd .k{font-size:10px;letter-spacing:2px;font-weight:600}
+.deed .hd .n{font-family:'Space Grotesk';font-weight:700;font-size:19px;line-height:1.15}
+.deed table{width:100%;font-size:13px;border-collapse:collapse;margin:6px 0}
+.deed td{padding:2px 12px}.deed td:last-child{text-align:right}
+.deed .idea{border-top:1px solid #000;margin:0 10px 10px;padding-top:6px;font-weight:600;text-align:center;font-size:14px}
+.pcard{border:2px solid var(--ink);border-radius:10px;background:#fff;overflow:hidden;max-width:320px;margin:6px auto}
+.pcard .lab{padding:8px 12px;color:#fff;font-family:'Space Grotesk';font-weight:700;letter-spacing:2px;font-size:12px}
+.pcard .t{font-family:'Space Grotesk';font-weight:700;font-size:20px;padding:10px 14px 0}
+.pcard .b{padding:6px 14px 14px;font-size:15px;line-height:1.45}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #ddd;flex-wrap:wrap}
+.mrow .btns{display:flex;gap:6px;flex-wrap:wrap}.mrow .btns button{padding:4px 8px;min-height:32px;font-size:13px}
+/* sim */
+.simgrid{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:20px;align-items:start}
+@media(max-width:900px){.simgrid{grid-template-columns:1fr}.board{--s:min(94vw,86vh)}}
+.bar-row{display:grid;grid-template-columns:150px 1fr 60px;gap:8px;align-items:center;margin:5px 0;font-size:14px}
+.bar-track{background:#e8e3d8;height:20px;border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;background:#2A4FA8}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.kpi{border:2px solid var(--ink);border-radius:10px;background:#fff;padding:10px}
+.kpi .v{font-family:'Space Grotesk';font-weight:700;font-size:26px}
+.kpi .l{font-size:12px;color:var(--muted)}
+progress{width:100%;height:14px}
+table.rules{border-collapse:collapse;width:100%;font-size:14px}
+table.rules td,table.rules th{border:1px solid #bbb;padding:6px 8px;text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">PHILopoly</div>
+  <nav class="tabs">
+    <button data-tab="setup" class="on">Play</button>
+    <button data-tab="sim">Simulate</button>
+    <button data-tab="rules">Rules</button>
+  </nav>
+</header>
+
+<main>
+<!-- SETUP -->
+<section id="tab-setup">
+  <div class="setup">
+    <div class="panel">
+      <h2 style="margin-top:0">New game</h2>
+      <div class="opt"><label for="np">Players</label>
+        <select id="np"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></div>
+      <div id="prows"></div>
+      <p class="small">Human players share this screen and take turns (hot seat). Bots play on their own.</p>
+    </div>
+    <div class="panel">
+      <h2 style="margin-top:0">Options</h2>
+      <label class="opt"><input type="checkbox" id="o-powers" checked> Character powers</label>
+      <label class="opt"><input type="checkbox" id="o-popper" checked> Popper test</label>
+      <label class="opt"><input type="checkbox" id="o-trust"> Public Trust variant (everyone loses at 0)</label>
+      <div class="opt"><label for="o-tenure">Tenure Review after</label>
+        <select id="o-tenure"><option value="0">no limit</option><option value="10">10 rounds</option><option value="15" selected>15 rounds</option><option value="25">25 rounds</option></select></div>
+      <div class="opt"><label for="o-speed">Bot speed</label>
+        <select id="o-speed"><option value="900">slow</option><option value="450" selected>normal</option><option value="120">fast</option><option value="10">instant</option></select></div>
+      <p class="small">Tenure Review ends the game after a set number of rounds; the highest net worth wins. Good for a 20-minute demo.</p>
+      <button class="primary" id="start" style="margin-top:8px;width:100%">Start game</button>
+    </div>
+  </div>
+</section>
+
+<!-- GAME -->
+<section id="tab-game" class="hidden">
+  <div class="game">
+    <div class="boardwrap"><div class="board" id="board"></div></div>
+    <div class="side">
+      <div class="panel turnbox">
+        <h2 id="turn-title">–</h2>
+        <div id="turn-sub" class="small"></div>
+        <div class="actions">
+          <button class="primary" id="b-roll" disabled>Roll dice</button>
+          <button id="b-manage" disabled>Build / shelve</button>
+          <button id="b-end" disabled>End turn</button>
+          <button id="b-quit">Quit to menu</button>
+        </div>
+      </div>
+      <div class="panel" style="padding:10px 12px"><div id="players"></div></div>
+      <div class="log" id="log" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SIM -->
+<section id="tab-sim" class="hidden">
+  <div class="simgrid">
+    <div class="panel">
+      <h2 style="margin-top:0">Run a simulation</h2>
+      <p class="small">Bots play many full games with the real rules. Use it to see how the philosophy-based rules change who wins.</p>
+      <div class="opt"><label for="s-n">Games</label><select id="s-n"><option>100</option><option selected>500</option><option>1000</option><option>2000</option></select></div>
+      <div class="opt"><label for="s-p">Players per game</label><select id="s-p"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></div>
+      <label class="opt"><input type="checkbox" id="s-powers" checked> Character powers</label>
+      <label class="opt"><input type="checkbox" id="s-popper" checked> Popper test</label>
+      <label class="opt"><input type="checkbox" id="s-trust"> Public Trust variant</label>
+      <div class="opt"><label for="s-test">Bots run Popper tests</label>
+        <select id="s-test"><option value="smart" selected>when worth it</option><option value="always">always</option><option value="never">never</option></select></div>
+      <div class="opt"><label for="s-tenure">Tenure Review after</label>
+        <select id="s-tenure"><option value="0" selected>no limit (cap 200 rounds)</option><option value="15">15 rounds</option><option value="25">25 rounds</option></select></div>
+      <button class="primary" id="s-run" style="width:100%;margin-top:8px">Run simulation</button>
+      <button id="s-cmp" style="width:100%;margin-top:8px">Compare: Popper testing on vs. off</button>
+      <progress id="s-prog" value="0" max="1" class="hidden" style="margin-top:10px"></progress>
+    </div>
+    <div class="panel" id="s-out"><h2 style="margin-top:0">Results</h2><p class="small">Run a simulation to see results.</p></div>
+  </div>
+</section>
+
+<!-- RULES -->
+<section id="tab-rules" class="hidden">
+  <div class="panel" id="rules-body"></div>
+</section>
+</main>
+
+<div id="modal-root"></div>
+
+<script>
+/* ===================== DATA ===================== */
+const GROUPS = {
+  br:{name:'What counts as science', color:'#5BC0DE', ev:50},
+  lb:{name:'Science and other ways of knowing', color:'#7BC86C', ev:50},
+  pk:{name:'Is science about reality?', color:'#F2C94C', ev:100},
+  or:{name:'Objectivity as a community', color:'#F2994A', ev:100},
+  rd:{name:'Values and trust', color:'#E5484D', ev:150},
+  ye:{name:'Explanation and models', color:'#2E9E5B', ev:150},
+  gr:{name:'Measurement and experiment', color:'#2A4FA8', ev:200},
+  db:{name:'Science policy', color:'#1C1C1C', ev:200},
+};
+const R = {
+  60:[2,10,30,90,160,250], '60b':[4,20,60,180,320,450], 100:[6,30,90,270,400,550], 120:[8,40,100,300,450,600],
+  140:[10,50,150,450,625,750], 160:[12,60,180,500,700,900], 180:[14,70,200,550,750,950], 200:[16,80,220,600,800,1000],
+  220:[18,90,250,700,875,1050], 240:[20,100,300,750,925,1100], 260:[22,110,330,800,975,1150], 280:[24,120,360,850,1025,1200],
+  300:[26,130,390,900,1100,1275], 320:[28,150,450,1000,1200,1400], 350:[35,175,500,1100,1300,1500], 400:[50,200,600,1400,1700,2000]
+};
+function P(name, author, group, price, idea, rk){ return {type:'prop', name, author, group, price, rents:R[rk||price], idea}; }
+const SPACES = [
+  {type:'go', name:'Grant Cycle', author:'Collect $200 as you pass'},
+  P('Communist Norm','Bright & Heesen','br',60,'Science = sharing your work openly for scrutiny.'),
+  {type:'fund', name:'Funding', author:'Draw a card'},
+  P('Sealed Jars','Parke on Redi','br',60,'Controlled experiments: maggots come from flies, not meat.','60b'),
+  {type:'tax', name:'Conflict of Interest', author:'Pay $200', amount:200},
+  {type:'method', name:'Observation', author:'Method', price:200, idea:'Watch without intervening.'},
+  P('NOMA','Gould','lb',100,'Science and religion answer different questions.'),
+  {type:'peer', name:'Peer Review', author:'Draw a card'},
+  P('Fill in the Blanks','Parke & Hikuroa','lb',100,'Say which “science” you mean before judging.'),
+  P('Falsifiability','Popper','lb',120,'A scientific theory must be able to be proven wrong.'),
+  {type:'jail', name:'Retracted', author:'Just visiting'},
+  P('Constructive Empiricism','van Fraassen','pk',140,'Theories only need to be right about what we can see.'),
+  {type:'util', name:'Instruments', author:'Facility', price:150, idea:'Tools that measure what we can’t see.'},
+  P('Ultimate Argument','Dellsén','pk',140,'A theory’s success is best explained by its truth.'),
+  P('Strong Objectivity','Harding','pk',160,'Starting from marginalized lives reduces bias.'),
+  {type:'method', name:'Lab Experiment', author:'Method', price:200, idea:'Control conditions to isolate one cause.'},
+  P('Contextual Empiricism','Longino','or',180,'Objectivity comes from a community that criticizes.'),
+  {type:'fund', name:'Funding', author:'Draw a card'},
+  P('Coexistence','Santana & Lopez-Huertas','or',180,'Let knowledge systems coexist instead of absorbing them.'),
+  P('Planetary Comms','Science communication','or',200,'Communicate science so it moves people to act.'),
+  {type:'pot', name:'Open Science Pot', author:'Take the pot'},
+  P('Responsive Trust','Schipani','rd',220,'Trust scientists who respond to evidence and values.'),
+  {type:'peer', name:'Peer Review', author:'Draw a card'},
+  P('Social Contract','Douglas & Branch','rd',220,'Funding and freedom in exchange for future benefits.'),
+  P('Value-Free Ideal','Betz','rd',240,'State uncertainty openly to keep values out.'),
+  {type:'method', name:'Field Study', author:'Method', price:200, idea:'Study things in their real context.'},
+  P('Causal Explanation','Okasha','ye',260,'To explain something, cite its causes.'),
+  P('Math Explanation','Lange','ye',260,'Some facts are explained by math, not causes.'),
+  {type:'util', name:'Data Archive', author:'Facility', price:150, idea:'Shared data others can check and reuse.'},
+  P('Models','Weisberg','ye',280,'Simplifying on purpose can be good science.'),
+  {type:'gotojail', name:'Failed Replication', author:'Go to Retracted'},
+  P('Measurement','Bocchi','gr',300,'Measurements carry values too.'),
+  P('Randomized Trials','Cartwright','gr',300,'Works in the trial ≠ works everywhere.'),
+  {type:'fund', name:'Funding', author:'Draw a card'},
+  P('Thought Experiments','Bokulich','gr',320,'Imagined scenarios test a theory’s consistency.'),
+  {type:'method', name:'Simulation', author:'Method', price:200, idea:'Model what you can’t experiment on.'},
+  {type:'peer', name:'Peer Review', author:'Draw a card'},
+  P('Grant Lottery','Science policy','db',350,'Pick randomly among proposals that pass review.'),
+  {type:'tax', name:'Replication Fee', author:'Pay $100', amount:100},
+  P('Distributed Review','Science policy','db',400,'Applicants review each other’s proposals.'),
+];
+const JAIL = 10, MATH_EXPL = 27;
+const OWNABLE = t => t==='prop'||t==='method'||t==='util';
+const METHODS = SPACES.map((s,i)=>s.type==='method'?i:-1).filter(i=>i>=0);
+const UTILS = SPACES.map((s,i)=>s.type==='util'?i:-1).filter(i=>i>=0);
+
+const CHARACTERS = [
+  {id:'popper', name:'Karl Popper', token:'Black swan', power:'Bold tester: your Popper tests falsify on a 1 or 2.'},
+  {id:'longino', name:'Helen Longino', token:'Megaphone', power:'Critical community: collect $25 whenever another player pays a Peer Review penalty.'},
+  {id:'harding', name:'Sandra Harding', token:'Compass', power:'Start from the margins: collect $300 at Grant Cycle if you have the least money.'},
+  {id:'redi', name:'Francesco Redi', token:'Sealed jar', power:'Sealed tight: once per game, ignore a Peer Review card you drew.'},
+  {id:'vanfraassen', name:'Bas van Fraassen', token:'Eyeglasses', power:'Empirically adequate: once per game, keep a theory that was just falsified.'},
+  {id:'cartwright', name:'Nancy Cartwright', token:'Pill bottle', power:'Gold standard: pay half rent on Method spaces.'},
+  {id:'gould', name:'Stephen Jay Gould', token:'Fossil shell', power:'NOMA: once per game, pay nothing on a space outside your magisterium.'},
+  {id:'lange', name:'Marc Lange', token:'Strawberry', power:'Mathematically necessary: collect $50 every time you roll doubles.'},
+];
+const CHAR = Object.fromEntries(CHARACTERS.map(c=>[c.id,c]));
+const PCOLORS = ['#D9579B','#2A9DF4','#E67E22','#8E44AD','#16A085','#C0392B'];
+
+/* Cards. run(g,p) returns 'keep' to keep the card. bad = a penalty (Redi may ignore). */
+const PEER = [
+  {t:'Falsified!', b:'A contrary observation refutes your claim (Popper). Return your cheapest theory to the bank. No theories? Pay $100.', bad:true,
+    run: async (g,p)=>{ const own=g.ownedOf(p,'prop').sort((a,b)=>SPACES[a].price-SPACES[b].price); if(!own.length) return g.penalty(p,100,true);
+      g.stats.falsified++; g.trustDelta(-1,'a theory was falsified'); await g.falsify(own[0], p); }},
+  {t:'Unsealed jars', b:'Like Buonanni, you didn’t seal your jars, so your “spontaneous generation” was contamination (Redi). Go to Retracted.', bad:true, run: async (g,p)=>g.goToJail(p)},
+  {t:'Hasty generalization', b:'Like Redi with galls, you studied specimens out of context (Parke). Return one Evidence to the bank.', bad:true, run: async (g,p)=>g.loseEvidence(p)},
+  {t:'Hidden assumption found', b:'A critic exposes the background assumption behind your evidence (Longino). Pay $50.', bad:true, run: async (g,p)=>g.penalty(p,50,true)},
+  {t:'Uptake', b:'Your critique changed the field’s mind (Longino). Collect $100.', run: async (g,p)=>{ g.gain(p,100); g.trustDelta(1,'uptake'); }},
+  {t:'Strong objectivity', b:'Starting from marginalized lives catches a bias everyone missed (Harding). Collect $100.', run: async (g,p)=>g.gain(p,100)},
+  {t:'Fill in the blanks', b:'You argued “X isn’t science” without saying what you meant by science (Parke & Hikuroa). Pay $75.', bad:true, run: async (g,p)=>g.penalty(p,75,true)},
+  {t:'Rampant induction', b:'You judged a whole knowledge system from one example (Parke & Hikuroa). Pay $100.', bad:true, run: async (g,p)=>g.penalty(p,100,true)},
+  {t:'Out of your lane', b:'You claimed science proves a moral truth. Gould says that’s religion’s magisterium. Pay $50.', bad:true, run: async (g,p)=>g.penalty(p,50,true)},
+  {t:'Null result', b:'Your study found nothing, but it’s still science: science isn’t a success term (Bright & Heesen). Collect $50.', run: async (g,p)=>g.gain(p,50)},
+  {t:'Can you see it?', b:'Your theory posits things nobody can observe. A constructive empiricist won’t believe it (van Fraassen). Pay $50.', bad:true, run: async (g,p)=>g.penalty(p,50,true)},
+  {t:'Robust result', b:'Your result holds across several different models (Weisberg). Collect $100.', run: async (g,p)=>{ g.gain(p,100); g.trustDelta(1,'a robust result'); }},
+  {t:'Cleared by replication', b:'Get out of Retracted free. Keep this card until you need it.', keep:true, run: async ()=> 'keep'},
+];
+const CLEARED = PEER.length-1;
+const FUND = [
+  {t:'You won the lottery', b:'A partial lottery picks your proposal. Collect $150.', run: async (g,p)=>g.gain(p,150)},
+  {t:'Doesn’t transfer', b:'Your trial worked in one population but not the next (Cartwright). Return one Evidence to the bank.', bad:true, run: async (g,p)=>g.loseEvidence(p)},
+  {t:'Grant renewed', b:'Advance to Grant Cycle and collect $200.', run: async (g,p)=>{ await g.moveTo(p,0,true); }},
+  {t:'Open data', b:'You share your data openly (Bright & Heesen). Collect $25 from every player.', run: async (g,p)=>{ g.trustDelta(1,'open data');
+      for(const q of g.active()) if(q!==p) await g.pay(q,25,p,'open data'); }},
+  {t:'Industry secrecy', b:'A company pays you to keep results private. Collect $150. By Bright & Heesen that isn’t science: go to Retracted.', bad:true,
+    run: async (g,p)=>{ g.gain(p,150); g.trustDelta(-1,'industry secrecy'); g.goToJail(p); }},
+  {t:'Freedom without responsibility', b:'The social contract protects basic research (Douglas & Branch). Collect $100.', run: async (g,p)=>g.gain(p,100)},
+  {t:'Dual-use discovery', b:'Your research could be misused. The social contract breaks (Douglas & Branch). Pay $25 per Evidence you own.', bad:true,
+    run: async (g,p)=>{ g.trustDelta(-1,'a dual-use discovery'); const n=g.ownedOf(p,'prop').reduce((s,i)=>s+g.props[i].level,0); if(n) await g.penalty(p,25*n,false); }},
+  {t:'Hedge your bets', b:'State your uncertainty openly (Betz). Keep this card to skip one Conflict of Interest or Replication Fee.', keep:true, run: async ()=> 'keep'},
+  {t:'Doubt is our product', b:'Industry manufactures doubt about your findings, the tobacco playbook (Schipani). Pay $100.', bad:true,
+    run: async (g,p)=>{ g.trustDelta(-1,'manufactured doubt'); await g.penalty(p,100,false); }},
+  {t:'Highlight solutions', b:'Your message inspires action instead of despair (Planetary Communications). Collect $100.', run: async (g,p)=>{ g.gain(p,100); g.trustDelta(1,'solution-focused communication'); }},
+  {t:'Coexistence, not extraction', b:'You treat a partner community’s knowledge as its own system, not data to mine (Santana & Lopez-Huertas). Collect $100.',
+    run: async (g,p)=>{ g.gain(p,100); g.trustDelta(1,'coexistence'); }},
+  {t:'People-free metric', b:'Your conservation metric counted local people as a threat to nature (Bocchi). Pay $100.', bad:true,
+    run: async (g,p)=>{ g.trustDelta(-1,'a people-free metric'); await g.penalty(p,100,false); }},
+  {t:'Strawberry math', b:'23 strawberries, 3 kids: no causal story needed (Lange). Advance to Math Explanation. If unowned, you may buy it.',
+    run: async (g,p)=>{ await g.moveTo(p,MATH_EXPL,true); await g.land(p, g.lastDice[0]+g.lastDice[1]); }},
+];
+const HEDGE = 7;
+
+/* ===================== ENGINE ===================== */
+const d6 = () => 1+Math.floor(Math.random()*6);
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const money = n => '$'+n.toLocaleString();
+
+class Game {
+  constructor(cfg, ui){
+    this.ui = ui || null;
+    this.opts = Object.assign({powers:true, popper:true, trust:false, tenure:0, botTest:'smart', maxRounds:200}, cfg.opts||{});
+    this.players = cfg.players.map((p,i)=>({id:i, name:p.name, char:p.char, human:!!p.human, color:PCOLORS[i], cash:1500, pos:0,
+      inJail:false, jailTurns:0, bankrupt:false, keep:[], used:{}}));
+    this.props = {};
+    SPACES.forEach((s,i)=>{ if(OWNABLE(s.type)) this.props[i]={owner:null, level:0, shelved:false}; });
+    this.pot = 0; this.trust = 10; this.round = 1; this.over = false; this.result = null;
+    this.cur = Math.floor(Math.random()*this.players.length);
+    this.decks = {peer:shuffle(PEER.map((_,i)=>i)), fund:shuffle(FUND.map((_,i)=>i))};
+    this.stats = {tests:0, falsified:0, turns:0, trustMin:10};
+    this.lastDice = [1,1]; this.lastCard = null;
+  }
+  /* --- helpers --- */
+  log(m){ if(this.ui) this.ui.log(m); }
+  render(){ if(this.ui) this.ui.render(this); }
+  async wait(ms){ if(this.ui) await this.ui.wait(this, ms); }
+  power(p,id){ return this.opts.powers && p && p.char===id; }
+  active(){ return this.players.filter(p=>!p.bankrupt); }
+  owner(i){ const o=this.props[i]?.owner; return o==null?null:this.players[o]; }
+  ownedOf(p,type){ return Object.keys(this.props).map(Number).filter(i=>this.props[i].owner===p.id && (!type||SPACES[i].type===type)); }
+  groupProps(g){ return Object.keys(this.props).map(Number).filter(i=>SPACES[i].group===g); }
+  ownsGroup(p,g){ return this.groupProps(g).every(i=>this.props[i].owner===p.id); }
+  completesGroup(p,i){ const s=SPACES[i]; if(s.type!=='prop') return false; return this.groupProps(s.group).every(j=>j===i||this.props[j].owner===p.id); }
+  evidenceUsed(){ return Object.values(this.props).reduce((s,pr)=>s+(pr.level<5?pr.level:0),0); }
+  consensusUsed(){ return Object.values(this.props).filter(pr=>pr.level===5).length; }
+  async ask(p, kind, data){
+    if(p.human && this.ui) return this.ui.ask(this,p,kind,data);
+    return Bot[kind](this,p,data);
+  }
+  gain(p,amt){ p.cash+=amt; this.log(`${p.name} collects ${money(amt)}.`); }
+  trustDelta(d, why){
+    if(!this.opts.trust || this.over) return;
+    this.trust = Math.max(0, Math.min(10, this.trust+d));
+    this.stats.trustMin = Math.min(this.stats.trustMin, this.trust);
+    this.log(`Public Trust ${d>0?'+':''}${d} (${why}) → ${this.trust}/10.`);
+    if(this.trust<=0){ this.over=true; this.result={type:'trust', winner:null}; this.log('Public Trust hit 0. The social contract breaks: everyone loses.'); }
+  }
+  async pay(p, amt, to, why){
+    if(amt<=0 || p.bankrupt) return true;
+    if(p.cash<amt) this.raiseFunds(p, amt);
+    if(p.cash<amt){ await this.bankrupt(p, to); return false; }
+    p.cash -= amt;
+    if(to==='pot') this.pot += amt; else if(to && typeof to==='object') to.cash += amt;
+    const dest = to==='pot' ? 'the Open Science Pot' : (to && typeof to==='object') ? to.name : 'the bank';
+    this.log(`${p.name} pays ${money(amt)} to ${dest}${why?` (${why})`:''}.`);
+    return true;
+  }
+  async penalty(p, amt, isPeer){
+    const ok = await this.pay(p, amt, 'pot', 'penalty');
+    if(ok && isPeer && this.opts.powers){
+      for(const q of this.active()) if(q!==p && q.char==='longino'){ q.cash+=25; this.log(`${q.name} collects $25 (Critical community).`); }
+    }
+  }
+  raiseFunds(p, need){
+    let guard=0;
+    while(p.cash<need && guard++<200){
+      const sell = this.ownedOf(p,'prop').filter(i=>this.canSell(p,i)).sort((a,b)=>GROUPS[SPACES[b].group].ev-GROUPS[SPACES[a].group].ev)[0];
+      if(sell!=null){ this.sell(p,sell,true); continue; }
+      const shelf = this.ownedOf(p).filter(i=>this.canShelve(p,i)).sort((a,b)=>SPACES[a].price-SPACES[b].price)[0];
+      if(shelf!=null){ this.shelve(p,shelf,true); continue; }
+      break;
+    }
+  }
+  async bankrupt(p, creditor){
+    p.bankrupt = true;
+    const toPlayer = creditor && typeof creditor==='object';
+    this.log(`${p.name} is out of funding and leaves the game.`);
+    if(toPlayer) creditor.cash += p.cash; else if(creditor==='pot') this.pot += p.cash;
+    p.cash = 0;
+    for(const i of this.ownedOf(p)){
+      const pr=this.props[i];
+      if(toPlayer){ pr.owner=creditor.id; pr.level=0; }
+      else { pr.owner=null; pr.level=0; pr.shelved=false; }
+    }
+    for(const k of p.keep) this.decks[k.deck].push(k.idx);
+    p.keep = []; p.inJail=false;
+    this.checkEnd();
+  }
+  checkEnd(){
+    if(this.over) return;
+    const a=this.active();
+    if(a.length<=1){ this.over=true; this.result={type:'last', winner:a[0]?a[0].id:null}; }
+  }
+  netWorth(p){
+    let w=p.cash;
+    for(const i of this.ownedOf(p)){ const s=SPACES[i], pr=this.props[i]; w+=s.price; if(s.type==='prop') w+=pr.level*GROUPS[s.group].ev; }
+    return w;
+  }
+  endTenure(type){
+    const a=this.active().sort((x,y)=>this.netWorth(y)-this.netWorth(x));
+    this.over=true; this.result={type, winner:a[0]?a[0].id:null};
+    this.log(`Tenure Review! ${a.map(p=>`${p.name} ${money(this.netWorth(p))}`).join(', ')}.`);
+  }
+  /* --- building --- */
+  canBuild(p,i){
+    const s=SPACES[i], pr=this.props[i];
+    if(!s||s.type!=='prop'||pr.owner!==p.id||pr.level>=5) return false;
+    const gp=this.groupProps(s.group);
+    if(!this.ownsGroup(p,s.group) || gp.some(j=>this.props[j].shelved)) return false;
+    if(pr.level!==Math.min(...gp.map(j=>this.props[j].level))) return false;
+    if(p.cash<GROUPS[s.group].ev) return false;
+    if(pr.level===4) return this.consensusUsed()<12;
+    return this.evidenceUsed()<32;
+  }
+  build(p,i){ const s=SPACES[i]; p.cash-=GROUPS[s.group].ev; this.props[i].level++;
+    this.log(`${p.name} adds ${this.props[i].level===5?'Consensus':'Evidence'} to ${s.name}.`); }
+  canSell(p,i){ const s=SPACES[i], pr=this.props[i]; if(!s||s.type!=='prop'||pr.owner!==p.id||pr.level===0) return false;
+    return pr.level===Math.max(...this.groupProps(s.group).map(j=>this.props[j].level)); }
+  sell(p,i,auto){ const s=SPACES[i]; this.props[i].level--; const v=GROUPS[s.group].ev/2; p.cash+=v;
+    this.log(`${p.name} sells Evidence on ${s.name} for ${money(v)}${auto?' to raise funds':''}.`); }
+  canShelve(p,i){ const s=SPACES[i], pr=this.props[i]; if(!pr||pr.owner!==p.id||pr.shelved) return false;
+    if(s.type==='prop') return this.groupProps(s.group).every(j=>this.props[j].level===0); return true; }
+  shelve(p,i,auto){ const s=SPACES[i]; this.props[i].shelved=true; p.cash+=s.price/2;
+    this.log(`${p.name} shelves ${s.name} for ${money(s.price/2)}${auto?' to raise funds':''}.`); }
+  unshelveCost(i){ return Math.ceil(SPACES[i].price/2*1.1); }
+  canUnshelve(p,i){ const pr=this.props[i]; return pr && pr.owner===p.id && pr.shelved && p.cash>=this.unshelveCost(i); }
+  unshelve(p,i){ const c=this.unshelveCost(i); p.cash-=c; this.props[i].shelved=false; this.log(`${p.name} unshelves ${SPACES[i].name} for ${money(c)}.`); }
+  canRestoreTrust(p){ return this.opts.trust && this.trust<10 && p.cash>=100; }
+  restoreTrust(p){ p.cash-=100; this.pot+=100; this.trust++; this.log(`${p.name} pays $100 into the pot to restore Public Trust → ${this.trust}/10.`); }
+  loseEvidence(p){
+    const c=this.ownedOf(p,'prop').filter(i=>this.canSell(p,i)).sort((a,b)=>GROUPS[SPACES[b].group].ev-GROUPS[SPACES[a].group].ev)[0];
+    if(c==null){ this.log(`${p.name} has no Evidence to lose.`); return; }
+    this.props[c].level--; this.log(`${p.name} returns one Evidence on ${SPACES[c].name} to the bank.`);
+  }
+  async falsify(i, by){
+    const o=this.owner(i);
+    if(this.power(o,'vanfraassen') && !o.used.vf){ o.used.vf=true; this.log(`${SPACES[i].name} is falsified, but ${o.name} keeps it (Empirically adequate).`); return; }
+    this.props[i]={owner:null, level:0, shelved:false};
+    this.log(`${SPACES[i].name} is falsified and goes back to the bank.`);
+  }
+  /* --- movement --- */
+  async passGo(p){
+    let amt=200;
+    if(this.power(p,'harding')){ const others=this.active().filter(q=>q!==p); if(others.length && others.every(q=>p.cash<=q.cash)) amt=300; }
+    p.cash+=amt; this.log(`${p.name} passes Grant Cycle: +${money(amt)}${amt===300?' (Start from the margins)':''}.`);
+  }
+  async moveBy(p,n){ const dest=(p.pos+n)%40; if(p.pos+n>=40) await this.passGo(p); p.pos=dest; this.render(); }
+  async moveTo(p,dest,collect){ if(collect && dest<=p.pos) await this.passGo(p); p.pos=dest; this.render(); }
+  goToJail(p){ p.pos=JAIL; p.inJail=true; p.jailTurns=0; this.jailedNow=true; this.log(`${p.name} goes to Retracted.`); this.trustDelta(-1,'a retraction'); this.render(); }
+  /* --- landing --- */
+  async land(p, diceTotal){
+    const s=SPACES[p.pos], i=p.pos;
+    this.log(`${p.name} lands on ${s.name}.`);
+    if(OWNABLE(s.type)){
+      const pr=this.props[i];
+      if(pr.owner==null) return this.offer(p,i);
+      if(pr.owner===p.id) return;
+      const o=this.players[pr.owner];
+      if(pr.shelved){ this.log(`${s.name} is shelved: no rent.`); return; }
+      if(o.inJail){ this.log(`${o.name} is in Retracted and can’t collect rent.`); return; }
+      return this.payRent(p,i,diceTotal);
+    }
+    if(s.type==='fund') return this.draw(p,'fund');
+    if(s.type==='peer') return this.draw(p,'peer');
+    if(s.type==='tax'){
+      const h=p.keep.findIndex(k=>k.deck==='fund'&&k.idx===HEDGE);
+      if(h>=0){ p.keep.splice(h,1); this.decks.fund.push(HEDGE); this.log(`${p.name} uses Hedge your bets and pays nothing.`); return; }
+      return this.pay(p,s.amount,'pot',s.name);
+    }
+    if(s.type==='pot'){ if(this.pot>0){ const v=this.pot; this.pot=0; p.cash+=v; this.log(`${p.name} takes ${money(v)} from the Open Science Pot.`); } else this.log('The pot is empty.'); return; }
+    if(s.type==='gotojail') return this.goToJail(p);
+  }
+  rent(i, diceTotal, payer){
+    const s=SPACES[i], pr=this.props[i], o=this.players[pr.owner];
+    if(s.type==='prop'){ if(pr.level>0) return s.rents[pr.level]; return s.rents[0]*(this.ownsGroup(o,s.group)?2:1); }
+    if(s.type==='method'){ const n=METHODS.filter(j=>this.props[j].owner===o.id).length; let r=[0,25,50,100,200][n]; if(this.power(payer,'cartwright')) r=Math.floor(r/2); return r; }
+    const n=UTILS.filter(j=>this.props[j].owner===o.id).length; return diceTotal*(n===2?10:4);
+  }
+  async payRent(p,i,diceTotal){
+    const s=SPACES[i], o=this.owner(i), rent=this.rent(i,diceTotal,p);
+    if(s.type==='prop' && this.opts.popper){
+      const isPop=this.power(p,'popper'), cost=50, hits=isPop?2:1;
+      if(p.cash>=cost && await this.ask(p,'popper',{i,rent,cost,hits,owner:o})){
+        this.stats.tests++;
+        if(cost && !(await this.pay(p,cost,o,'Popper test'))) return;
+        const r=d6(); this.lastTest={by:p.name, roll:r, space:s.name};
+        this.log(`${p.name} runs a Popper test on ${s.name} and rolls ${r}.`);
+        await this.wait();
+        if(r<=hits){
+          this.stats.falsified++; this.trustDelta(-1,'a theory was falsified'); await this.falsify(i,p); this.log(`${p.name} owes no rent.`); this.render(); return; }
+        this.log(`${s.name} survives the test.`);
+      }
+    }
+    if(this.power(p,'gould') && !p.used.gould && await this.ask(p,'noma',{i,rent})){
+      p.used.gould=true; this.log(`${p.name} declares ${s.name} outside their magisterium and pays nothing (NOMA).`); return;
+    }
+    await this.pay(p,rent,o,`rent on ${s.name}`);
+  }
+  async offer(p,i){
+    const s=SPACES[i];
+    if(p.cash>=s.price && await this.ask(p,'buy',{i})){
+      p.cash-=s.price; this.props[i].owner=p.id; this.log(`${p.name} buys ${s.name} for ${money(s.price)}.`); this.render(); return;
+    }
+    await this.auction(i);
+  }
+  async auction(i){
+    const s=SPACES[i], bidders=this.active();
+    const bids={};
+    const humans=bidders.filter(p=>p.human);
+    if(humans.length && this.ui) Object.assign(bids, await this.ui.askBids(this, humans, i));
+    for(const p of bidders) if(!p.human || !this.ui) bids[p.id]=Bot.bid(this,p,i);
+    let best=null;
+    for(const p of bidders){ const b=Math.floor(bids[p.id]||0); if(b>=10 && b<=p.cash && (!best || b>best.b)) best={p,b}; }
+    if(!best){ this.log(`Nobody bids on ${s.name}.`); return; }
+    best.p.cash-=best.b; this.props[i].owner=best.p.id;
+    this.log(`${best.p.name} wins the auction for ${s.name} at ${money(best.b)}.`); this.render();
+  }
+  async draw(p, deck){
+    const idx=this.decks[deck].shift(), card=(deck==='peer'?PEER:FUND)[idx];
+    this.lastCard={deck, card, who:p.name}; this.render();
+    this.log(`${p.name} draws ${deck==='peer'?'Peer Review':'Funding'}: “${card.t}”.`);
+    if(this.ui) await this.ui.showCard(this,p,deck,card);
+    if(deck==='peer' && card.bad && this.power(p,'redi') && !p.used.redi && await this.ask(p,'redi',{card})){
+      p.used.redi=true; this.decks[deck].push(idx); this.log(`${p.name} ignores it (Sealed tight).`); return;
+    }
+    const r = await card.run(this,p);
+    if(r==='keep' && !p.bankrupt) p.keep.push({deck, idx}); else this.decks[deck].push(idx);
+    this.render();
+  }
+  /* --- turns --- */
+  async jailPhase(p){
+    const hasCard=p.keep.some(k=>k.deck==='peer'&&k.idx===CLEARED);
+    const c=await this.ask(p,'jail',{hasCard});
+    if(c==='card' && hasCard){ const k=p.keep.findIndex(k=>k.deck==='peer'&&k.idx===CLEARED); p.keep.splice(k,1); this.decks.peer.push(CLEARED);
+      p.inJail=false; this.log(`${p.name} uses Cleared by replication.`); return 'free'; }
+    if(c==='pay'){ if(!(await this.pay(p,50,'pot','replication study'))) return 'done'; p.inJail=false; return 'free'; }
+    if(this.ui && p.human) await this.ui.waitRoll(this,p);
+    const d=[d6(),d6()]; this.lastDice=d; this.render(); this.log(`${p.name} rolls ${d[0]} + ${d[1]} for doubles.`);
+    if(d[0]===d[1]){ p.inJail=false; this.log(`Doubles! ${p.name} is cleared.`); if(this.power(p,'lange')) this.gain(p,50); await this.moveBy(p,d[0]+d[1]); await this.wait(); await this.land(p,d[0]+d[1]); return 'done'; }
+    p.jailTurns++;
+    if(p.jailTurns>=3){ this.log(`${p.name} pays $50 after three tries.`); if(!(await this.pay(p,50,'pot','replication study'))) return 'done';
+      p.inJail=false; await this.moveBy(p,d[0]+d[1]); await this.wait(); await this.land(p,d[0]+d[1]); }
+    return 'done';
+  }
+  async takeTurn(p){
+    let doubles=0, again=true;
+    this.render();
+    while(again && !p.bankrupt && !this.over){
+      again=false; this.jailedNow=false;
+      if(p.inJail){ const r=await this.jailPhase(p); if(r!=='free') break; }
+      if(this.ui && p.human) await this.ui.waitRoll(this,p); else await this.wait();
+      const d=[d6(),d6()]; this.lastDice=d; const tot=d[0]+d[1], dbl=d[0]===d[1];
+      this.log(`${p.name} rolls ${d[0]} + ${d[1]} = ${tot}${dbl?' (doubles)':''}.`); this.render();
+      if(dbl){ doubles++; if(this.power(p,'lange')) this.gain(p,50);
+        if(doubles===3){ this.log(`Three doubles in a row: ${p.name} was p-hacking!`); this.goToJail(p); break; } }
+      await this.moveBy(p,tot); await this.wait();
+      await this.land(p,tot); this.render();
+      if(dbl && !p.inJail && !this.jailedNow && !p.bankrupt) again=true;
+    }
+    if(!p.bankrupt && !this.over){
+      if(this.ui && p.human) await this.ui.manage(this,p); else Bot.manage(this,p);
+    }
+    this.render();
+  }
+  async run(){
+    this.log(`Game start. ${this.players[this.cur].name} goes first.`);
+    this.render();
+    let guard=0;
+    while(!this.over && guard++<100000){
+      const p=this.players[this.cur];
+      if(!p.bankrupt){ this.stats.turns++; await this.takeTurn(p); this.checkEnd(); }
+      if(this.over) break;
+      const n=this.players.length;
+      let next=(this.cur+1)%n;
+      if(next<=this.cur){ this.round++;
+        if(this.opts.tenure && this.round>this.opts.tenure){ this.endTenure('tenure'); break; }
+        if(this.round>this.opts.maxRounds){ this.endTenure('cap'); break; } }
+      this.cur=next;
+    }
+    this.render();
+    if(this.ui) this.ui.gameOver(this);
+    return this.result;
+  }
+}
+
+/* ===================== BOTS ===================== */
+const Bot = {
+  buy(g,p,{i}){ const s=SPACES[i]; const reserve=g.completesGroup(p,i)?0:80; return p.cash-s.price>=reserve; },
+  popper(g,p,{rent,cost,hits}){
+    const t=g.opts.botTest; if(t==='never') return false; if(t==='always') return true;
+    return cost===0 || rent*hits/6 > cost;
+  },
+  noma(g,p,{rent}){ return rent>=150; },
+  redi(g,p,{card}){ return !!card.bad; },
+  jail(g,p,{hasCard}){
+    if(hasCard) return 'card';
+    const unowned=Object.values(g.props).filter(pr=>pr.owner==null).length;
+    return (unowned>6 && p.cash>=250) ? 'pay' : 'roll';
+  },
+  bid(g,p,i){ const s=SPACES[i]; const v=s.price*(g.completesGroup(p,i)?1.4:0.9)*(0.8+Math.random()*0.4);
+    return Math.max(0, Math.min(Math.floor(v), p.cash-60)); },
+  manage(g,p){
+    // Simple bot trading: buy the last missing theory of a color group from another bot who owns nothing else in it.
+    for(const gk of Object.keys(GROUPS)){
+      const gp=g.groupProps(gk), mine=gp.filter(i=>g.props[i].owner===p.id);
+      if(mine.length!==gp.length-1) continue;
+      const i=gp.find(j=>g.props[j].owner!==p.id), pr=g.props[i];
+      if(pr.owner==null || pr.shelved) continue;
+      const q=g.players[pr.owner];
+      if(q.human || q.bankrupt) continue;
+      const offer=Math.round(SPACES[i].price*2);
+      if(p.cash-offer<150) continue;
+      p.cash-=offer; q.cash+=offer; pr.owner=p.id; pr.level=0;
+      g.log(`${p.name} buys ${SPACES[i].name} from ${q.name} for ${money(offer)} to complete a color group.`);
+    }
+    for(const i of g.ownedOf(p)) if(g.props[i].shelved && p.cash-g.unshelveCost(i)>=450) g.unshelve(p,i);
+    let guard=0;
+    while(guard++<40){
+      const c=g.ownedOf(p,'prop').filter(i=>g.canBuild(p,i)).sort((a,b)=>GROUPS[SPACES[b].group].ev-GROUPS[SPACES[a].group].ev)[0];
+      if(c==null || p.cash-GROUPS[SPACES[c].group].ev<120) break;
+      g.build(p,c);
+    }
+    if(g.opts.trust && g.trust<=4 && p.cash>=500) g.restoreTrust(p);
+  }
+};
+
+/* ===================== UI ===================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+function gridPos(i){
+  if(i<=10) return {r:11, c:11-i, side:'b'};
+  if(i<=20) return {r:11-(i-10), c:1, side:'l'};
+  if(i<=30) return {r:1, c:1+(i-20), side:'t'};
+  return {r:1+(i-30), c:11, side:'r'};
+}
+function initials(name){ return name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+
+function deedHTML(i, g){
+  const s=SPACES[i];
+  if(s.type==='prop'){
+    const G=GROUPS[s.group], dark=s.group==='pk';
+    const rows=['Citations (rent)','With 1 Evidence','With 2 Evidence','With 3 Evidence','With 4 Evidence','With Consensus']
+      .map((l,k)=>`<tr><td>${l}</td><td>${money(s.rents[k])}</td></tr>`).join('');
+    const st = g && g.props[i] ? ownerLine(g,i) : '';
+    return `<div class="deed"><div class="hd" style="background:${G.color};color:${dark?'#1C1C1C':'#fff'}"><div class="k">THEORY DEED · ${money(s.price)}</div>
+      <div class="n">${esc(s.name)}</div><div>${esc(s.author)}</div></div><table>${rows}<tr><td><b>Each Evidence costs</b></td><td><b>${money(G.ev)}</b></td></tr></table>
+      <div class="idea">${esc(s.idea)}</div>${st}</div>`;
+  }
+  const isM=s.type==='method';
+  const rows=isM ? [['Own 1 Method','$25'],['Own 2 Methods','$50'],['Own 3 Methods','$100'],['Own all 4','$200']]
+                 : [['Own 1 Facility','4× dice roll'],['Own both','10× dice roll']];
+  return `<div class="deed"><div class="hd" style="background:${isM?'#1C1C1C':'#555'};color:#fff"><div class="k">${isM?'METHOD':'FACILITY'} · ${money(s.price)}</div>
+    <div class="n">${esc(s.name)}</div></div><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>
+    <div class="idea">${esc(s.idea)}</div>${g&&g.props[i]?ownerLine(g,i):''}</div>`;
+}
+function ownerLine(g,i){ const pr=g.props[i]; if(pr.owner==null) return `<div class="small" style="text-align:center;padding-bottom:8px">Unowned</div>`;
+  const o=g.players[pr.owner]; return `<div class="small" style="text-align:center;padding-bottom:8px">Owned by <b style="color:${o.color}">${esc(o.name)}</b>${pr.shelved?' · shelved':''}${pr.level?` · ${pr.level===5?'Consensus':pr.level+' Evidence'}`:''}</div>`; }
+function cardHTML(deck, card){
+  return `<div class="pcard"><div class="lab" style="background:${deck==='peer'?'#2A4FA8':'#2E9E5B'}">${deck==='peer'?'PEER REVIEW':'FUNDING'}</div>
+    <div class="t">${esc(card.t)}</div><div class="b">${esc(card.b)}</div></div>`;
+}
+function dieHTML(n){
+  const P={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]}[n];
+  let h=''; for(let k=1;k<=9;k++) h+= P.includes(k)?'<div class="pip"></div>':'<div></div>';
+  return `<div class="die" role="img" aria-label="die showing ${n}">${h}</div>`;
+}
+
+function modal(html, buttons, opts={}){
+  return new Promise(res=>{
+    const root=$('#modal-root');
+    const bg=document.createElement('div'); bg.className='modal-bg';
+    bg.innerHTML=`<div class="modal" role="dialog" aria-modal="true">${html}<div class="actions" style="justify-content:flex-end">${
+      buttons.map((b,k)=>`<button data-k="${k}" class="${b.primary?'primary':''}" ${b.disabled?'disabled':''}>${esc(b.label)}</button>`).join('')}</div></div>`;
+    root.appendChild(bg);
+    bg.querySelectorAll('button[data-k]').forEach(btn=>btn.onclick=()=>{
+      const b=buttons[+btn.dataset.k]; const v = typeof b.value==='function' ? b.value(bg) : b.value;
+      bg.remove(); res(v);
+    });
+    const first=bg.querySelector('button.primary:not(:disabled)')||bg.querySelector('button:not(:disabled)'); if(first) first.focus();
+  });
+}
+
+const UI = {
+  game:null, speed:450,
+  log(m){ const el=$('#log'); const d=document.createElement('div'); d.textContent=m; el.appendChild(d); el.scrollTop=el.scrollHeight; },
+  async wait(g, ms){ const p=g.players[g.cur]; const t = ms ?? (p.human ? 250 : UI.speed); if(t>0) await sleep(t); },
+  render(g){
+    const b=$('#board');
+    if(!b.dataset.built){
+      let h='';
+      SPACES.forEach((s,i)=>{
+        const {r,c,side}=gridPos(i), corner=[0,10,20,30].includes(i);
+        const col = s.type==='prop' ? GROUPS[s.group].color : null;
+        h+=`<div class="sp ${side} ${corner?'corner':''}" id="sp${i}" style="grid-row:${r};grid-column:${c}" title="${esc(s.name)}">
+          ${col&&!corner?`<div class="bar" style="background:${col}"></div>`:''}
+          <div class="in"><div class="nm">${esc(s.name)}</div><div class="au">${esc(s.author||'')}</div><div class="pr">${s.price?money(s.price):''}</div></div>
+          <div class="own"></div><div class="ev"></div><div class="tokens"></div></div>`;
+      });
+      h+=`<div class="center"><div class="title">PHILopoly</div><div class="dice" id="dice"></div>
+        <div class="stats" id="cstats"></div><div class="cardshow" id="cardshow">Land on Peer Review or Funding to draw a card.</div>
+        <div class="small">Click any space to see its deed.</div></div>`;
+      b.innerHTML=h; b.dataset.built='1';
+      SPACES.forEach((s,i)=>{ $('#sp'+i).onclick=()=>{ if(OWNABLE(s.type)) modal(deedHTML(i,UI.game),[{label:'Close',value:0,primary:true}]); }; });
+    }
+    SPACES.forEach((s,i)=>{
+      const el=$('#sp'+i), pr=g.props[i];
+      el.querySelector('.own').style.borderColor = pr&&pr.owner!=null ? g.players[pr.owner].color : 'transparent';
+      el.classList.toggle('shelved', !!(pr&&pr.shelved));
+      el.querySelector('.ev').innerHTML = pr&&pr.level ? (pr.level===5?'<div class="cons"></div>':'<div class="cube"></div>'.repeat(pr.level)) : '';
+      el.querySelector('.tokens').innerHTML = g.players.filter(p=>!p.bankrupt&&p.pos===i)
+        .map(p=>`<div class="tok" style="background:${p.color}" title="${esc(p.name)}">${initials(CHAR[p.char].name)}</div>`).join('');
+    });
+    $('#dice').innerHTML = dieHTML(g.lastDice[0])+dieHTML(g.lastDice[1]);
+    $('#cstats').innerHTML = `<span>Round <b>${g.round}${g.opts.tenure?' / '+g.opts.tenure:''}</b></span><span>Open Science Pot <b>${money(g.pot)}</b></span>${g.opts.trust?`<span>Public Trust <b>${g.trust}/10</b></span>`:''}`;
+    if(g.lastCard){ const c=g.lastCard; $('#cardshow').innerHTML=`<span class="lab" style="background:${c.deck==='peer'?'#2A4FA8':'#2E9E5B'}">${c.deck==='peer'?'PEER REVIEW':'FUNDING'}</span><div><b>${esc(c.who)}: ${esc(c.card.t)}</b></div><div>${esc(c.card.b)}</div>`; }
+    const p=g.players[g.cur];
+    $('#turn-title').innerHTML = g.over ? 'Game over' : `<span style="color:${p.color}">${esc(p.name)}</span>’s turn`;
+    $('#turn-sub').textContent = g.over ? '' : `${CHAR[p.char].name} · ${p.human?'Human':'Bot'}${p.inJail?' · in Retracted':''}`;
+    $('#players').innerHTML = g.players.map(q=>{
+      const props=g.ownedOf(q).sort((a,b)=>a-b).map(i=>{ const s=SPACES[i], c=s.type==='prop'?GROUPS[s.group].color:'#999';
+        return `<span class="chip ${g.props[i].shelved?'sh':''}" data-i="${i}" style="border-left:6px solid ${c}">${esc(s.name)}${g.props[i].level?` ·${g.props[i].level===5?'C':g.props[i].level}`:''}</span>`; }).join('');
+      const keeps=q.keep.map(k=>`<span class="chip">${esc((k.deck==='peer'?PEER:FUND)[k.idx].t)}</span>`).join('');
+      return `<div class="pl ${q===p&&!g.over?'cur':''} ${q.bankrupt?'out':''}"><div class="hd"><span class="nm" style="color:${q.color}">● ${esc(q.name)}</span>
+        <span class="disp" style="font-weight:700">${q.bankrupt?'Out':money(q.cash)}</span></div>
+        <div class="small">${esc(CHAR[q.char].name)} (${esc(CHAR[q.char].token)})${g.opts.powers?` · ${esc(CHAR[q.char].power)}`:''}${q.inJail?' · <b>Retracted</b>':''}</div>
+        <div class="chips">${props}${keeps}</div></div>`;
+    }).join('');
+    $('#players').querySelectorAll('.chip[data-i]').forEach(c=>c.onclick=()=>modal(deedHTML(+c.dataset.i,g),[{label:'Close',value:0,primary:true}]));
+  },
+  async ask(g,p,kind,d){
+    const who=`<p class="small" style="margin-top:0"><b style="color:${p.color}">${esc(p.name)}</b> (${esc(CHAR[p.char].name)})</p>`;
+    if(kind==='buy'){ const s=SPACES[d.i];
+      return modal(`${who}<h3>${esc(s.name)} is unowned</h3>${deedHTML(d.i)}<p class="small">If you don’t buy it, everyone bids in an auction.</p>`,
+        [{label:'Auction it',value:false},{label:`Buy for ${money(s.price)}`,value:true,primary:true,disabled:p.cash<s.price}]); }
+    if(kind==='popper') return modal(`${who}<h3>Run a Popper test?</h3><p><b>${esc(SPACES[d.i].name)}</b> belongs to ${esc(d.owner.name)}. Rent is <b>${money(d.rent)}</b>.</p>
+      <p>Pay ${esc(d.owner.name)} $50 and roll one die. On a ${d.hits===1?'1':'1 or 2'} the theory is falsified: it goes back to the bank and you pay no rent.</p>`,
+      [{label:'Just pay rent',value:false},{label:'Test it',value:true,primary:true}]);
+    if(kind==='noma') return modal(`${who}<h3>Use NOMA?</h3><p>Once per game, declare <b>${esc(SPACES[d.i].name)}</b> outside your magisterium and skip the ${money(d.rent)} rent.</p>`,
+      [{label:'Pay rent',value:false},{label:'Use NOMA',value:true,primary:true}]);
+    if(kind==='redi') return modal(`${who}<h3>Ignore this card?</h3>${cardHTML('peer',d.card)}<p>Sealed tight lets you ignore one Peer Review card per game.</p>`,
+      [{label:'Accept it',value:false},{label:'Ignore it',value:true,primary:true}]);
+    if(kind==='jail') return modal(`${who}<h3>You’re in Retracted</h3><p>Try ${3-p.jailTurns} more time${3-p.jailTurns===1?'':'s'} for doubles, pay $50 for a replication study, or use a Cleared by replication card.</p>`,
+      [{label:'Use card',value:'card',disabled:!d.hasCard},{label:'Pay $50',value:'pay',disabled:p.cash<50},{label:'Roll for doubles',value:'roll',primary:true}]);
+  },
+  async askBids(g,humans,i){
+    const s=SPACES[i];
+    const rows=humans.map(p=>`<div class="mrow"><label for="bid${p.id}" style="color:${p.color};font-weight:700">${esc(p.name)} (has ${money(p.cash)})</label>
+      <input id="bid${p.id}" type="number" min="0" max="${p.cash}" step="10" value="0" style="width:110px"></div>`).join('');
+    return modal(`<h3>Auction: ${esc(s.name)}</h3>${deedHTML(i)}<p class="small">Each human enters a secret bid (min $10). Bots bid too. Highest bid wins. Enter 0 to pass.</p>${rows}`,
+      [{label:'Submit bids',primary:true,value:bg=>Object.fromEntries(humans.map(p=>[p.id, Math.max(0,Math.min(p.cash, +bg.querySelector('#bid'+p.id).value||0))]))}]);
+  },
+  async showCard(g,p,deck,card){
+    if(p.human) await modal(`<p class="small" style="margin-top:0"><b style="color:${p.color}">${esc(p.name)}</b> draws:</p>${cardHTML(deck,card)}`,[{label:'OK',value:0,primary:true}]);
+    else await sleep(Math.max(UI.speed*1.5, 10));
+  },
+  waitRoll(g,p){
+    return new Promise(res=>{ const b=$('#b-roll'), m=$('#b-manage'); b.disabled=false; m.disabled=false; b.focus();
+      m.onclick=()=>UI.manageModal(g,p);
+      b.onclick=()=>{ b.disabled=true; m.disabled=true; res(); }; });
+  },
+  manage(g,p){
+    return new Promise(res=>{ const e=$('#b-end'), m=$('#b-manage'); e.disabled=false; m.disabled=false; e.focus();
+      m.onclick=()=>UI.manageModal(g,p);
+      e.onclick=()=>{ e.disabled=true; m.disabled=true; res(); }; });
+  },
+  async manageModal(g,p){
+    const own=g.ownedOf(p).sort((a,b)=>a-b);
+    const rows=own.map(i=>{ const s=SPACES[i], pr=g.props[i];
+      const status = pr.shelved?'shelved':(pr.level===5?'Consensus':pr.level?pr.level+' Evidence':'');
+      const btns=[];
+      if(s.type==='prop') btns.push(`<button data-a="build" data-i="${i}" ${g.canBuild(p,i)?'':'disabled'}>+ Evidence (${money(GROUPS[s.group].ev)})</button>`,
+                                     `<button data-a="sell" data-i="${i}" ${g.canSell(p,i)?'':'disabled'}>Sell Evidence</button>`);
+      btns.push(pr.shelved ? `<button data-a="unshelve" data-i="${i}" ${g.canUnshelve(p,i)?'':'disabled'}>Unshelve (${money(g.unshelveCost(i))})</button>`
+                           : `<button data-a="shelve" data-i="${i}" ${g.canShelve(p,i)?'':'disabled'}>Shelve (+${money(s.price/2)})</button>`);
+      return `<div class="mrow"><div><b>${esc(s.name)}</b> <span class="small">${status}</span></div><div class="btns">${btns.join('')}</div></div>`; }).join('');
+    const trust = g.opts.trust ? `<div class="mrow"><div>Public Trust ${g.trust}/10</div><div class="btns"><button data-a="trust" ${g.canRestoreTrust(p)?'':'disabled'}>Pay $100: +1 Trust</button></div></div>` : '';
+    const html=`<h3>${esc(p.name)}: build and shelve</h3><p class="small">Cash ${money(p.cash)}. You can add Evidence once you own a whole color group, building evenly. Four Evidence become Consensus.</p>${rows||'<p>You don’t own anything yet.</p>'}${trust}`;
+    const root=$('#modal-root'); const bg=document.createElement('div'); bg.className='modal-bg';
+    bg.innerHTML=`<div class="modal" role="dialog" aria-modal="true">${html}<div class="actions" style="justify-content:flex-end"><button class="primary" data-a="close">Done</button></div></div>`;
+    root.appendChild(bg);
+    bg.querySelectorAll('button[data-a]').forEach(btn=>btn.onclick=()=>{
+      const a=btn.dataset.a, i=+btn.dataset.i;
+      if(a==='build') g.build(p,i); else if(a==='sell') g.sell(p,i); else if(a==='shelve') g.shelve(p,i);
+      else if(a==='unshelve') g.unshelve(p,i); else if(a==='trust') g.restoreTrust(p);
+      bg.remove(); g.render(); if(a!=='close') UI.manageModal(g,p);
+    });
+  },
+  gameOver(g){
+    $('#b-roll').disabled=$('#b-end').disabled=$('#b-manage').disabled=true;
+    if(UI.game!==g) return;
+    const r=g.result||{}; let msg;
+    if(r.type==='trust') msg='Public Trust collapsed. The social contract broke and <b>everyone loses</b>.';
+    else { const w=g.players[r.winner]; msg = w ? `<b style="color:${w.color}">${esc(w.name)}</b> (${esc(CHAR[w.char].name)}) wins${r.type==='last'?' as the last scientist with funding':' the Tenure Review'}!` : 'No winner.'; }
+    const table=g.players.map(p=>`<tr><td style="color:${p.color}"><b>${esc(p.name)}</b></td><td>${p.bankrupt?'Out':money(g.netWorth(p))}</td></tr>`).join('');
+    UI.log('Game over.');
+    modal(`<h3>Game over</h3><p>${msg}</p><table class="rules"><tr><th>Player</th><th>Net worth</th></tr>${table}</table>
+      <p class="small">Popper tests run: ${g.stats.tests} · theories falsified: ${g.stats.falsified} · rounds: ${g.round}</p>`,
+      [{label:'Back to menu',value:0,primary:true}]).then(()=>showTab('setup'));
+  }
+};
+
+/* ===================== SETUP ===================== */
+function showTab(t){
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===t || (t==='game'&&b.dataset.tab==='setup')));
+  ['setup','game','sim','rules'].forEach(x=>$('#tab-'+x).classList.toggle('hidden', x!==t));
+}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{
+  if(b.dataset.tab==='setup' && UI.game && !UI.game.over){ showTab('game'); return; }
+  showTab(b.dataset.tab);
+});
+function buildRows(){
+  const n=+$('#np').value, rows=$('#prows'); const prev=[...rows.querySelectorAll('.prow')].filter(r=>r.querySelector('input')).map(r=>({n:r.querySelector('input').value,c:r.querySelectorAll('select')[0].value,h:r.querySelectorAll('select')[1].value}));
+  let h='<div class="prow small"><span>Name</span><span>Character</span><span>Type</span></div>';
+  for(let k=0;k<n;k++){
+    const pv=prev[k]||{n:k<2?`Player ${k+1}`:`Bot ${k+1}`, c:CHARACTERS[k].id, h:k<2?'human':'bot'};
+    h+=`<div class="prow"><input aria-label="Player ${k+1} name" value="${esc(pv.n)}" style="border-left:6px solid ${PCOLORS[k]}">
+      <select aria-label="Player ${k+1} character">${CHARACTERS.map(c=>`<option value="${c.id}" ${c.id===pv.c?'selected':''}>${c.name}</option>`).join('')}</select>
+      <select aria-label="Player ${k+1} type"><option value="human" ${pv.h==='human'?'selected':''}>Human</option><option value="bot" ${pv.h==='bot'?'selected':''}>Bot</option></select></div>`;
+  }
+  rows.innerHTML=h;
+}
+$('#np').onchange=buildRows; buildRows();
+$('#start').onclick=()=>{
+  const rows=[...document.querySelectorAll('#prows .prow')].slice(1);
+  const players=rows.map(r=>({name:r.querySelector('input').value||'Player', char:r.querySelectorAll('select')[0].value, human:r.querySelectorAll('select')[1].value==='human'}));
+  const chars=players.map(p=>p.char); if(new Set(chars).size!==chars.length){ modal('<h3>Pick different characters</h3><p>Each player needs a different philosopher.</p>',[{label:'OK',value:0,primary:true}]); return; }
+  UI.speed=+$('#o-speed').value;
+  $('#log').innerHTML=''; $('#board').dataset.built=''; $('#modal-root').innerHTML='';
+  const g=new Game({players, opts:{powers:$('#o-powers').checked, popper:$('#o-popper').checked, trust:$('#o-trust').checked, tenure:+$('#o-tenure').value}}, UI);
+  UI.game=g; showTab('game'); g.run();
+};
+$('#b-quit').onclick=async()=>{ const ok=await modal('<h3>Quit this game?</h3><p>The current game will be lost.</p>',[{label:'Keep playing',value:false},{label:'Quit',value:true,primary:true}]);
+  if(ok){ if(UI.game){ UI.game.over=true; UI.game.ui=null; } UI.game=null; $('#modal-root').innerHTML=''; showTab('setup'); } };
+
+/* ===================== SIMULATION ===================== */
+$('#s-run').onclick=async()=>{
+  const N=+$('#s-n').value, np=+$('#s-p').value;
+  const opts={powers:$('#s-powers').checked, popper:$('#s-popper').checked, trust:$('#s-trust').checked, botTest:$('#s-test').value, tenure:+$('#s-tenure').value};
+  const btn=$('#s-run'), prog=$('#s-prog'); btn.disabled=true; prog.classList.remove('hidden'); prog.max=N; prog.value=0;
+  const res=await simulate(N,np,opts,(k)=>{prog.value=k;});
+  btn.disabled=false; prog.classList.add('hidden');
+  renderSim(res,N,np,opts);
+};
+async function simulate(N,np,opts,onProg){
+  const wins={}, plays={}; CHARACTERS.forEach(c=>{wins[c.id]=0;plays[c.id]=0;});
+  const out={rounds:0,tests:0,falsified:0,trust:0,tenure:0,cap:0,last:0, groupWins:{}};
+  for(let k=0;k<N;k++){
+    const chars=shuffle(CHARACTERS.map(c=>c.id)).slice(0,np);
+    const g=new Game({players:chars.map((c,j)=>({name:'Bot '+(j+1),char:c,human:false})), opts});
+    const r=await g.run();
+    chars.forEach(c=>plays[c]++);
+    out.rounds+=g.round; out.tests+=g.stats.tests; out.falsified+=g.stats.falsified; out[r.type]++;
+    if(r.winner!=null){ const w=g.players[r.winner]; wins[w.char]++;
+      for(const gk of Object.keys(GROUPS)) if(g.ownsGroup(w,gk)) out.groupWins[gk]=(out.groupWins[gk]||0)+1; }
+    if(k%20===19){ onProg(k+1); await sleep(0); }
+  }
+  onProg(N);
+  return {wins,plays,...out};
+}
+$('#s-cmp').onclick=async()=>{
+  const N=+$('#s-n').value, np=+$('#s-p').value;
+  const base={powers:$('#s-powers').checked, trust:$('#s-trust').checked, tenure:+$('#s-tenure').value};
+  const btn=$('#s-cmp'), prog=$('#s-prog'); btn.disabled=true; $('#s-run').disabled=true; prog.classList.remove('hidden'); prog.max=2*N; prog.value=0;
+  const a=await simulate(N,np,{...base,popper:true,botTest:'smart'},k=>{prog.value=k;});
+  const b=await simulate(N,np,{...base,popper:false},k=>{prog.value=N+k;});
+  btn.disabled=false; $('#s-run').disabled=false; prog.classList.add('hidden');
+  const row=(l,f)=>`<tr><td>${l}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`;
+  const pw=r=>r.plays.popper?(100*r.wins.popper/r.plays.popper).toFixed(1)+'%':'–';
+  $('#s-out').innerHTML=`<h2 style="margin-top:0">Popper testing on vs. off (${N} games each, ${np} players)</h2>
+    <table class="rules"><tr><th></th><th>Testing on</th><th>Testing off</th></tr>
+    ${row('Average rounds per game',r=>(r.rounds/N).toFixed(1))}
+    ${row('Theories falsified per game',r=>(r.falsified/N).toFixed(1))}
+    ${row('Games ending with one scientist left',r=>(100*r.last/N).toFixed(1)+'%')}
+    ${base.trust?row('Public Trust collapsed',r=>(100*r.trust/N).toFixed(1)+'%'):''}
+    ${row('Karl Popper win rate',pw)}</table>
+    <p style="margin-top:14px">Read it like this: if games run longer with testing on, falsification is slowing down any one scientist's dominance, because built-up theories keep getting knocked back to the bank. That is the game's version of Popper's claim that no theory is ever safe from refutation.</p>
+    <p class="small">Fair win rate with ${np} players is ${(100/np).toFixed(1)}%. Numbers shift a little between runs.</p>`;
+};
+function bars(rows, fmt){ const max=Math.max(...rows.map(r=>r.v),0.0001);
+  return rows.map(r=>`<div class="bar-row"><span>${esc(r.l)}</span><div class="bar-track"><div class="bar-fill" style="width:${100*r.v/max}%;background:${r.c||'#2A4FA8'}"></div></div><span>${fmt(r.v)}</span></div>`).join(''); }
+function renderSim(r,N,np,opts){
+  const fair=1/np;
+  const chars=CHARACTERS.map(c=>({l:c.name, v:r.plays[c.id]?r.wins[c.id]/r.plays[c.id]:0})).sort((a,b)=>b.v-a.v);
+  const ends=[{l:'Last scientist standing',v:r.last/N,c:'#2A4FA8'},{l:'Tenure Review',v:r.tenure/N,c:'#2E9E5B'},{l:'Public Trust collapsed',v:r.trust/N,c:'#E5484D'},{l:'Hit 200-round cap',v:r.cap/N,c:'#999'}].filter(e=>e.v>0);
+  const pct=v=>(100*v).toFixed(1)+'%';
+  $('#s-out').innerHTML=`<h2 style="margin-top:0">Results: ${N} games, ${np} players</h2>
+    <p class="small">Options: powers ${opts.powers?'on':'off'}, Popper test ${opts.popper?'on ('+opts.botTest+')':'off'}, Public Trust ${opts.trust?'on':'off'}${opts.tenure?`, Tenure Review at ${opts.tenure} rounds`:''}.</p>
+    <div class="kpis">
+      <div class="kpi"><div class="v">${(r.rounds/N).toFixed(1)}</div><div class="l">average rounds per game</div></div>
+      <div class="kpi"><div class="v">${(r.tests/N).toFixed(1)}</div><div class="l">Popper tests per game</div></div>
+      <div class="kpi"><div class="v">${(r.falsified/N).toFixed(1)}</div><div class="l">theories falsified per game</div></div>
+      ${opts.trust?`<div class="kpi"><div class="v">${pct(r.trust/N)}</div><div class="l">games where Public Trust collapsed</div></div>`:''}
+      <div class="kpi"><div class="v">${pct(r.last/N)}</div><div class="l">games won by bankrupting everyone</div></div>
+    </div>
+    <h3>Win rate by character</h3><p class="small">A fair share is ${pct(fair)} with ${np} players. Win rate = wins ÷ games that character played.</p>
+    ${bars(chars,pct)}
+    <h3 style="margin-top:20px">How games ended</h3>
+    ${bars(ends,pct)}
+    <p class="small" style="margin-top:16px">Results vary a little between runs because the dice are random; more games give steadier numbers.</p>`;
+}
+
+/* ===================== RULES TAB ===================== */
+$('#rules-body').innerHTML=`<h2 style="margin-top:0">How to play</h2>
+<p><b>Goal:</b> be the last scientist with grant money. Each player is a scientist building a research career; one lap of the board walks through a semester of philosophy of science.</p>
+<h3>Your turn</h3><ol><li>Roll two dice and move clockwise. Passing Grant Cycle pays $200.</li><li>Do what your space says.</li><li>Doubles: roll again. Three doubles in a row means you were p-hacking: go to Retracted.</li><li>Before ending your turn you can add Evidence, sell Evidence, or shelve theories.</li></ol>
+<h3>Spaces</h3><table class="rules">
+<tr><td>Unowned theory, Method or Facility</td><td>Buy it, or it goes to auction.</td></tr>
+<tr><td>Owned theory</td><td>Pay citations from the deed. Doubled if the owner has the whole color group with no Evidence. You may run a <b>Popper test</b> first: pay the owner $50 and roll one die; on a 1 the theory is falsified, goes back to the bank, and you pay nothing.</td></tr>
+<tr><td>Owned Method</td><td>$25 / $50 / $100 / $200 by how many Methods the owner has.</td></tr>
+<tr><td>Owned Facility</td><td>4× the dice roll, or 10× if the owner has both.</td></tr>
+<tr><td>Peer Review / Funding</td><td>Draw a card and follow it.</td></tr>
+<tr><td>Conflict of Interest / Replication Fee</td><td>Pay $200 / $100 into the Open Science Pot.</td></tr>
+<tr><td>Open Science Pot</td><td>Take everything in the pot.</td></tr>
+<tr><td>Failed Replication</td><td>Go to Retracted.</td></tr>
+<tr><td>Retracted</td><td>Get out by paying $50, using a Cleared by replication card, or rolling doubles within three turns. You can’t collect rent while you’re in.</td></tr></table>
+<h3>Evidence and Consensus</h3><p>Own a whole color group to add Evidence (cost on the deed), building evenly. Four Evidence become Consensus. Shelve a theory for half its price; unshelve for that plus 10%. Shelved theories earn no rent.</p>
+<h3>Characters</h3><table class="rules">${CHARACTERS.map(c=>`<tr><td><b>${c.name}</b><br><span class="small">${c.token}</span></td><td>${c.power}</td></tr>`).join('')}</table>
+<h3>Variants</h3><p><b>Tenure Review:</b> after a set number of rounds, the highest net worth (cash + deed prices + Evidence) wins.<br>
+<b>Public Trust:</b> a shared track starts at 10. Retractions, falsifications, industry secrecy, manufactured doubt, dual-use research and people-free metrics lower it; open data, uptake, robust results, coexistence and solution-focused communication raise it. Anyone can pay $100 to restore 1. If it hits 0, everyone loses.</p>
+<p class="small">Digital demo differences: trading between players isn’t included, and when you can’t pay, Evidence is sold and theories shelved for you automatically.</p>`;
+
+if(typeof module!=='undefined') module.exports={Game,SPACES,PEER,FUND,CHARACTERS,GROUPS,Bot};
+</script>
+</body>
+</html>
